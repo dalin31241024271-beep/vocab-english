@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Từ vựng của tôi</title>
+
+  <style>
+    /* ==========================================================
+       PHẦN 1: MÀU SẮC & FONT
+       Đổi các giá trị ở đây là toàn bộ giao diện đổi theo.
+       ========================================================== */
+    :root {
+      --mau-chinh: #6c5ce7;   /* màu nhấn: nút, thanh tiến độ, tiêu đề */
+      --nen: #f4f3ff;         /* màu nền trang */
+      --nen-the: #ffffff;     /* màu nền của thẻ */
+      --chu: #2d2a4a;         /* màu chữ chính */
+      --chu-phu: #7a7799;     /* màu chữ phụ */
+      --vien: #e3e0f5;        /* màu viền */
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Giao diện TẾT 2027: đỏ - vàng (đang là giao diện mặc định) */
+    :root[data-mau="tet"] {
+      --mau-chinh: #c8102e;
+      --vang: #e0a800;
+      --nen: #fff3da;
+      --nen-the: #fffdf6;
+      --chu: #4a1218;
+      --chu-phu: #8a5a50;
+      --vien: #f0d48a;
+    }
+
+    /* Chế độ tối: áp dụng khi thẻ <html> có data-che-do="toi" */
+    :root[data-che-do="toi"] {
+      --nen: #17162a;
+      --nen-the: #232142;
+      --chu: #f0efff;
+      --chu-phu: #a9a6cc;
+      --vien: #35325c;
+    }
+
+    /* Chế độ tối của giao diện Tết (đỏ sẫm, chữ vàng kem) */
+    :root[data-che-do="toi"][data-mau="tet"] {
+      --nen: #2a0a10;
+      --nen-the: #3a1118;
+      --chu: #ffeccc;
+      --chu-phu: #e0b8a0;
+      --vien: #7a3a2a;
+      --mau-chinh: #e23b44;
+    }
+
+    /* Các màu nhấn để chọn (màu tím là mặc định ở trên) */
+    :root[data-mau="xanh-duong"] { --mau-chinh: #0984e3; }
+    :root[data-mau="xanh-la"]    { --mau-chinh: #00997a; }
+    :root[data-mau="hong"]       { --mau-chinh: #e84393; }
+    :root[data-mau="cam"]        { --mau-chinh: #e8710a; }
+
+    /* ==========================================================
+       PHẦN 2: BỐ CỤC CHUNG
+       ========================================================== */
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--nen);
+      color: var(--chu);
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .khung { width: 100%; max-width: 480px; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    h1 { font-size: 1.3rem; margin: 0; color: var(--mau-chinh); }
+
+    .cong-cu { display: flex; gap: 8px; align-items: center; }
+
+    .cham-mau {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--nen-the);
+      box-shadow: 0 0 0 1px var(--vien);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .nut-che-do {
+      border: 1px solid var(--vien);
+      background: var(--nen-the);
+      border-radius: 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    /* ==========================================================
+       PHẦN 3: THANH TIẾN ĐỘ
+       ========================================================== */
+    .thanh {
+      height: 8px;
+      background: var(--vien);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .thanh-day {
+      height: 100%;
+      width: 0%;
+      background: var(--mau-chinh);
+      transition: width 0.4s;
+    }
+    .chu-tien-do {
+      font-size: 0.9rem;
+      color: var(--chu-phu);
+      margin: 8px 0 20px;
+    }
+
+    /* ==========================================================
+       PHẦN 4: THẺ LẬT
+       ========================================================== */
+    .the-hop {
+      position: relative;
+      perspective: 1000px;   /* tạo hiệu ứng 3D khi lật */
+      cursor: pointer;
+      outline: none;
+    }
+
+    .the {
+      position: relative;
+      height: 280px;
+      transform-style: preserve-3d;
+      transition: transform 0.5s;
+    }
+    .the.lat { transform: rotateY(180deg); }   /* class "lat" được JavaScript bật/tắt */
+
+    .mat {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;          /* ẩn mặt sau khi đang quay đi */
+      -webkit-backface-visibility: hidden;
+      background: var(--nen-the);
+      border: 1px solid var(--vien);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .mat.sau { transform: rotateY(180deg); }
+
+    .the-hop:focus-visible .the { outline: 3px solid var(--mau-chinh); outline-offset: 4px; border-radius: 20px; }
+
+    .nhan-loai {
+      font-size: 0.8rem;
+      color: var(--mau-chinh);
+      border: 1px solid var(--mau-chinh);
+      border-radius: 99px;
+      padding: 2px 10px;
+      margin-bottom: 12px;
+    }
+    .tu { font-size: 2.4rem; font-weight: 700; }
+    .phien-am { color: var(--chu-phu); margin-top: 6px; }
+    .goi-y { position: absolute; bottom: 14px; font-size: 0.8rem; color: var(--chu-phu); margin: 0; }
+    .nghia { font-size: 1.6rem; font-weight: 600; color: var(--mau-chinh); }
+    .vi-du { color: var(--chu-phu); font-style: italic; margin-top: 16px; line-height: 1.5; }
+
+    .huy-hieu {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 2;
+      font-size: 0.8rem;
+      background: var(--mau-chinh);
+      color: #fff;
+      border-radius: 99px;
+      padding: 2px 10px;
+      pointer-events: none;
+    }
+
+    /* ==========================================================
+       PHẦN 5: CÁC NÚT BẤM
+       ========================================================== */
+    .hang-nut { display: flex; gap: 10px; margin-top: 16px; }
+
+    .nut {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--vien);
+      background: var(--nen-the);
+      color: var(--chu);
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .nut:hover { border-color: var(--mau-chinh); }
+    .nut.chinh { background: var(--mau-chinh); border-color: var(--mau-chinh); color: #fff; }
+
+    .nut-chu {
+      display: block;
+      margin: 20px auto 0;
+      background: none;
+      border: none;
+      color: var(--chu-phu);
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: underline;
+    }
+
+    /* ==========================================================
+       PHẦN 5B: TRANG TRÍ TẾT (chỉ hiện khi chọn màu Tết)
+       ========================================================== */
+    .chi-tet { display: none; }
+    :root[data-mau="tet"] .chi-tet { display: block; }
+
+    .khung { position: relative; z-index: 1; }
+
+    /* Biển chúc xuân ở đầu trang */
+    .banner-tet {
+      position: relative;
+      text-align: center;
+      margin: 14px 0 18px;
+      padding: 18px 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #c8102e, #9b0a22);
+      border: 2px solid var(--vang);
+      color: #ffe9b0;
+    }
+    .banner-tet .loi-chuc { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.5px; }
+    .banner-tet .nam { font-size: 0.95rem; margin-top: 2px; color: #fff; }
+    .banner-tet .dem-nguoc {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 2px 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .banner-tet .dem-nguoc:empty { display: none; }
+
+    /* Hai chiếc đèn lồng đung đưa ở hai góc */
+    .den-long {
+      position: absolute;
+      top: -16px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+    .den-long span {
+      font-size: 1.7rem;
+      transform-origin: top center;
+      animation: dong-dua 3s ease-in-out infinite alternate;
+    }
+    .den-long span:last-child { animation-delay: -1.5s; }
+    @keyframes dong-dua {
+      from { transform: rotate(-6deg); }
+      to   { transform: rotate(6deg); }
+    }
+
+    /* Cánh hoa mai rơi nhẹ nhàng phía sau nội dung */
+    .canh-hoa {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .canh-hoa span {
+      position: absolute;
+      top: -24px;
+      width: var(--co, 10px);
+      height: var(--co, 10px);
+      background: radial-gradient(circle, #ffd54a 0 55%, #f2a900 100%);
+      border-radius: 50% 0 50% 50%;
+      opacity: 0.85;
+      animation: hoa-roi linear infinite;
+    }
+    @keyframes hoa-roi {
+      to { transform: translateY(110vh) rotate(360deg); }
+    }
+
+    /* Thẻ kiểu Tết: viền vàng, mặt sau đỏ như bao lì xì */
+    :root[data-mau="tet"] .mat { border: 2px solid var(--vang); }
+    :root[data-mau="tet"] .mat.sau { background: linear-gradient(160deg, #c8102e, #9b0a22); }
+    :root[data-mau="tet"] .mat.sau .nghia { color: #ffe08a; }
+    :root[data-mau="tet"] .mat.sau .vi-du { color: #ffeccc; }
+    :root[data-mau="tet"] .thanh-day { background: linear-gradient(90deg, var(--vang), var(--mau-chinh)); }
+
+    /* Ai đặt máy ở chế độ "giảm chuyển động" thì tắt hiệu ứng */
+    @media (prefers-reduced-motion: reduce) {
+      .den-long span { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ==========================================================
+       PHẦN 6: KHUNG HTML (những gì hiện ra trên trang)
+       ========================================================== -->
+  <div class="khung">
+
+    <header>
+      <h1>Từ vựng của tôi</h1>
+      <div class="cong-cu">
+        <button class="cham-mau" data-mau="tet" style="background:#c8102e" aria-label="Giao diện Tết (đỏ vàng)"></button>
+        <button class="cham-mau" data-mau="tim"       style="background:#6c5ce7" aria-label="Màu tím"></button>
+        <button class="cham-mau" data-mau="xanh-duong" style="background:#0984e3" aria-label="Màu xanh dương"></button>
+        <button class="cham-mau" data-mau="xanh-la"   style="background:#00997a" aria-label="Màu xanh lá"></button>
+        <button class="cham-mau" data-mau="hong"      style="background:#e84393" aria-label="Màu hồng"></button>
+        <button class="cham-mau" data-mau="cam"       style="background:#e8710a" aria-label="Màu cam"></button>
+        <button class="nut-che-do" id="nutCheDo" aria-label="Đổi chế độ sáng/tối">🌙</button>
+      </div>
+    </header>
+
+    <!-- Trang trí Tết: chỉ hiện khi chọn giao diện Tết (xem class "chi-tet" trong CSS) -->
+    <div class="banner-tet chi-tet">
+      <div class="den-long"><span>🏮</span><span>🏮</span></div>
+      <div class="loi-chuc">Chúc mừng năm mới</div>
+      <div class="nam">Xuân Đinh Mùi 2027</div>
+      <div class="dem-nguoc" id="demNguoc"></div>
+    </div>
+    <div class="canh-hoa chi-tet" id="canhHoa" aria-hidden="true"></div>
+
+    <div class="thanh"><div class="thanh-day" id="thanhDay"></div></div>
+    <p class="chu-tien-do" id="chuTienDo"></p>
+
+    <div class="the-hop" id="theHop" tabindex="0" role="button" aria-label="Bấm để lật thẻ">
+      <span class="huy-hieu" id="huyHieu" hidden>Đã thuộc ✓</span>
+      <div class="the" id="the">
+        <div class="mat truoc">
+          <span class="nhan-loai" id="loaiTu"></span>
+          <div class="tu" id="tu"></div>
+          <div class="phien-am" id="phienAm"></div>
+          <p class="goi-y">Bấm vào thẻ để xem nghĩa</p>
+        </div>
+        <div class="mat sau">
+          <div class="nghia" id="nghia"></div>
+          <p class="vi-du" id="viDu"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="hang-nut">
+      <button class="nut" id="nutTruoc">← Trước</button>
+      <button class="nut" id="nutSau">Sau →</button>
+    </div>
+    <div class="hang-nut">
+      <button class="nut" id="nutChuaThuoc">Chưa thuộc</button>
+      <button class="nut chinh" id="nutDaThuoc">Đã thuộc ✓</button>
+    </div>
+
+    <button class="nut-chu" id="nutHocLai">Học lại từ đầu</button>
+  </div>
+
+  <script>
+    /* ==========================================================
+       PHẦN 7: DANH SÁCH TỪ VỰNG
+       Muốn thêm từ mới: copy một dòng { ... } rồi sửa nội dung,
+       nhớ có dấu phẩy ở cuối mỗi dòng.
+       ========================================================== */
+    const TU_VUNG = [
+      { tu: "mitigate",      phienAm: "/ˈmɪtɪɡeɪt/",       loaiTu: "động từ",  nghia: "giảm nhẹ, làm dịu",          viDu: "Planting trees can help mitigate the effects of climate change." },
+      { tu: "ubiquitous",    phienAm: "/juːˈbɪkwɪtəs/",    loaiTu: "tính từ",  nghia: "có mặt khắp nơi",            viDu: "Smartphones have become ubiquitous in modern life." },
+      { tu: "resilient",     phienAm: "/rɪˈzɪliənt/",      loaiTu: "tính từ",  nghia: "kiên cường, mau phục hồi",   viDu: "Children are often more resilient than adults expect." },
+      { tu: "inevitable",    phienAm: "/ɪnˈevɪtəbl/",      loaiTu: "tính từ",  nghia: "không thể tránh khỏi",       viDu: "Change is inevitable in any growing company." },
+      { tu: "enhance",       phienAm: "/ɪnˈhɑːns/",        loaiTu: "động từ",  nghia: "nâng cao, cải thiện",        viDu: "Good lighting can enhance the atmosphere of a room." },
+      { tu: "substantial",   phienAm: "/səbˈstænʃl/",      loaiTu: "tính từ",  nghia: "đáng kể, lớn",               viDu: "She made a substantial contribution to the project." },
+      { tu: "reluctant",     phienAm: "/rɪˈlʌktənt/",      loaiTu: "tính từ",  nghia: "miễn cưỡng, do dự",          viDu: "He was reluctant to share his opinion." },
+      { tu: "sustainable",   phienAm: "/səˈsteɪnəbl/",     loaiTu: "tính từ",  nghia: "bền vững",                   viDu: "We need more sustainable sources of energy." },
+      { tu: "controversial", phienAm: "/ˌkɒntrəˈvɜːʃl/",   loaiTu: "tính từ",  nghia: "gây tranh cãi",              viDu: "The new policy is highly controversial." },
+      { tu: "thrive",        phienAm: "/θraɪv/",           loaiTu: "động từ",  nghia: "phát triển mạnh, thịnh vượng", viDu: "Small businesses thrive when the local economy is strong." }
+    ];
+
+    /* ==========================================================
+       PHẦN 8: LƯU & ĐỌC DỮ LIỆU TRONG TRÌNH DUYỆT
+       (localStorage: lưu trên máy này; sau này sẽ chuyển lên tài khoản đăng nhập)
+       ========================================================== */
+    function docLuu(khoa, macDinh) {
+      try {
+        const giaTri = localStorage.getItem(khoa);
+        return giaTri ? JSON.parse(giaTri) : macDinh;
+      } catch (loi) {
+        return macDinh;
+      }
+    }
+
+    function ghiLuu(khoa, giaTri) {
+      try {
+        localStorage.setItem(khoa, JSON.stringify(giaTri));
+      } catch (loi) {
+        /* nếu trình duyệt chặn lưu thì bỏ qua, web vẫn chạy bình thường */
+      }
+    }
+
+    /* ==========================================================
+       PHẦN 9: TRẠNG THÁI HIỆN TẠI
+       ========================================================== */
+    let viTri = 0;                        // đang xem từ thứ mấy (bắt đầu từ 0)
+    let daThuoc = docLuu("daThuoc", []);  // danh sách các từ đã thuộc
+
+    /* Lấy các phần tử trên trang để JavaScript điều khiển */
+    const the = document.getElementById("the");
+    const huyHieu = document.getElementById("huyHieu");
+
+    /* ==========================================================
+       PHẦN 10: CÁC HÀM CHÍNH
+       ========================================================== */
+    function veThe() {
+      const t = TU_VUNG[viTri];
+      document.getElementById("tu").textContent = t.tu;
+      document.getElementById("phienAm").textContent = t.phienAm;
+      document.getElementById("loaiTu").textContent = t.loaiTu;
+      document.getElementById("nghia").textContent = t.nghia;
+      document.getElementById("viDu").textContent = t.viDu;
+      huyHieu.hidden = !daThuoc.includes(t.tu);
+      capNhatTienDo();
+    }
+
+    function chuyenTu(buoc) {
+      const dangLat = the.classList.contains("lat");
+      the.classList.remove("lat");   // lật thẻ về mặt trước
+      viTri = (viTri + buoc + TU_VUNG.length) % TU_VUNG.length;
+      // Nếu thẻ đang lật thì đợi nó lật về rồi mới đổi chữ, để không lộ nghĩa của từ mới
+      if (dangLat) {
+        setTimeout(veThe, 250);
+      } else {
+        veThe();
+      }
+    }
+
+    function lat() {
+      the.classList.toggle("lat");
+    }
+
+    function danhDau(thuoc) {
+      const tu = TU_VUNG[viTri].tu;
+      const daCo = daThuoc.includes(tu);
+      if (thuoc && !daCo) daThuoc.push(tu);
+      if (!thuoc && daCo) daThuoc = daThuoc.filter((x) => x !== tu);
+      ghiLuu("daThuoc", daThuoc);
+      chuyenTu(1);
+    }
+
+    function capNhatTienDo() {
+      const soThuoc = daThuoc.length;
+      const tong = TU_VUNG.length;
+      document.getElementById("thanhDay").style.width = (soThuoc / tong) * 100 + "%";
+      document.getElementById("chuTienDo").textContent =
+        soThuoc === tong
+          ? "🎉 Bạn đã thuộc hết " + tong + " từ!"
+          : "Từ " + (viTri + 1) + "/" + tong + " · Đã thuộc " + soThuoc + "/" + tong;
+    }
+
+    function hocLai() {
+      if (!confirm("Xoá tiến độ và học lại từ đầu?")) return;
+      daThuoc = [];
+      ghiLuu("daThuoc", daThuoc);
+      viTri = 0;
+      the.classList.remove("lat");
+      veThe();
+    }
+
+    /* ==========================================================
+       PHẦN 11: MÀU SẮC & CHẾ ĐỘ TỐI
+       ========================================================== */
+    const goc = document.documentElement;   // thẻ <html>
+
+    function datMau(ten) {
+      if (ten === "tim") goc.removeAttribute("data-mau");
+      else goc.setAttribute("data-mau", ten);
+      ghiLuu("mauGiaoDien", ten);   // tên khoá mới để bỏ qua màu tím mà bản cũ đã lưu
+    }
+
+    function datCheDo(cheDo) {
+      if (cheDo === "toi") goc.setAttribute("data-che-do", "toi");
+      else goc.removeAttribute("data-che-do");
+      document.getElementById("nutCheDo").textContent = cheDo === "toi" ? "☀️" : "🌙";
+      ghiLuu("cheDo", cheDo);
+    }
+
+    /* ==========================================================
+       PHẦN 11B: TRANG TRÍ TẾT (đếm ngược + cánh hoa rơi)
+       ========================================================== */
+    function capNhatDemNguoc() {
+      const homNay = new Date();
+      homNay.setHours(0, 0, 0, 0);            // về 0 giờ để đếm theo ngày
+      const ngayTet = new Date(2027, 1, 6);   // mùng 1 Tết: 6/2/2027 (JavaScript đếm tháng từ 0, nên tháng 2 là số 1)
+      const soNgay = Math.round((ngayTet - homNay) / 86400000);   // 86400000 mili-giây = 1 ngày
+
+      let chu = "";
+      if (soNgay > 0) chu = "Còn " + soNgay + " ngày nữa là Tết";
+      else if (soNgay === 0) chu = "🎉 Hôm nay là mùng 1 Tết!";
+      else if (soNgay > -8) chu = "🎊 Vui xuân, học từ mới đầu năm nào!";
+      document.getElementById("demNguoc").textContent = chu;
+    }
+
+    function taoCanhHoa() {
+      // Nếu máy bật chế độ "giảm chuyển động" thì không tạo cánh hoa
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const hop = document.getElementById("canhHoa");
+      for (let i = 0; i < 14; i++) {
+        const canh = document.createElement("span");
+        canh.style.left = Math.random() * 100 + "%";                        // vị trí ngang ngẫu nhiên
+        canh.style.animationDuration = 8 + Math.random() * 8 + "s";         // tốc độ rơi ngẫu nhiên
+        canh.style.animationDelay = -Math.random() * 12 + "s";              // mỗi cánh bắt đầu ở thời điểm khác nhau
+        canh.style.setProperty("--co", 8 + Math.random() * 8 + "px");       // kích thước ngẫu nhiên
+        hop.appendChild(canh);
+      }
+    }
+
+    /* ==========================================================
+       PHẦN 12: GẮN SỰ KIỆN (bấm nút nào thì chạy hàm nào)
+       ========================================================== */
+    document.getElementById("theHop").addEventListener("click", lat);
+    document.getElementById("nutTruoc").addEventListener("click", () => chuyenTu(-1));
+    document.getElementById("nutSau").addEventListener("click", () => chuyenTu(1));
+    document.getElementById("nutDaThuoc").addEventListener("click", () => danhDau(true));
+    document.getElementById("nutChuaThuoc").addEventListener("click", () => danhDau(false));
+    document.getElementById("nutHocLai").addEventListener("click", hocLai);
+
+    document.querySelectorAll(".cham-mau").forEach((nut) => {
+      nut.addEventListener("click", () => datMau(nut.dataset.mau));
+    });
+
+    document.getElementById("nutCheDo").addEventListener("click", () => {
+      datCheDo(goc.hasAttribute("data-che-do") ? "sang" : "toi");
+    });
+
+    /* Phím tắt: ← → để chuyển từ, Space hoặc Enter để lật thẻ */
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "BUTTON") return;
+      if (e.key === "ArrowRight") chuyenTu(1);
+      else if (e.key === "ArrowLeft") chuyenTu(-1);
+      else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        lat();
+      }
+    });
+
+    /* ==========================================================
+       PHẦN 13: KHỞI ĐỘNG (chạy một lần khi mở trang)
+       ========================================================== */
+    datMau(docLuu("mauGiaoDien", "tet"));
+    datCheDo(docLuu("cheDo", "sang"));
+    capNhatDemNguoc();
+    taoCanhHoa();
+    veThe();
+  </script>
+</body>
+</html>
